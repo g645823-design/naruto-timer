@@ -1,0 +1,44 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check zip
+        id: check
+        run: |
+          if [ -f NarutoSubstitutionTimer_Android.zip ]; then
+            echo "has_zip=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_zip=false" >> $GITHUB_OUTPUT
+          fi
+      - name: Unzip source
+        if: steps.check.outputs.has_zip == 'true'
+        run: unzip -o NarutoSubstitutionTimer_Android.zip
+      - name: Set up JDK 17
+        if: steps.check.outputs.has_zip == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        if: steps.check.outputs.has_zip == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+      - name: Build Debug APK
+        if: steps.check.outputs.has_zip == 'true'
+        working-directory: NarutoSubstitutionTimer_Android
+        run: gradle assembleDebug --no-daemon
+      - name: Upload Debug APK
+        if: steps.check.outputs.has_zip == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NarutoSubstitutionTimer-APK
+          path: NarutoSubstitutionTimer_Android/app/build/outputs/apk/debug/app-debug.apk
